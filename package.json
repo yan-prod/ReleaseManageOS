@@ -20,6 +20,7 @@
     "next-auth": "beta",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "redis": "^5.11.0",
     "uuid": "^11.0.0"
   },
   "devDependencies": {

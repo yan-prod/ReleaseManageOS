@@ -33,9 +33,10 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts      Account[]
-  sessions      Session[]
-  apiKeys       ApiKey[]
+  accounts           Account[]
+  sessions           Session[]
+  apiKeys            ApiKey[]
+  agentRegistrations AgentRegistration[]
 
   @@map("users")
 }
@@ -94,4 +95,39 @@ model ApiKey {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("api_keys")
+}
+
+model AgentRegistration {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  type          String   // claude, codex, custom
+  userId        String   // The agent user account
+  webhookUrl    String?
+  webhookSecret String?
+  permissions   String[] @default([])
+  rateLimit     Int      @default(100) // requests per minute
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageStats AgentUsageStats[]
+
+  @@map("agent_registrations")
+}
+
+model AgentUsageStats {
+  id              String   @id @default(cuid())
+  agentId         String
+  date            DateTime @db.Date
+  requestCount    Int      @default(0)
+  successCount    Int      @default(0)
+  errorCount      Int      @default(0)
+  avgResponseTime Float?
+
+  agent AgentRegistration @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, date])
+  @@map("agent_usage_stats")
 }
