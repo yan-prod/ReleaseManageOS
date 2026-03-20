@@ -37,6 +37,7 @@ model User {
   sessions           Session[]
   apiKeys            ApiKey[]
   agentRegistrations AgentRegistration[]
+  teamMemberships    TeamMember[]
 
   @@map("users")
 }
@@ -130,4 +131,68 @@ model AgentUsageStats {
 
   @@unique([agentId, date])
   @@map("agent_usage_stats")
+}
+
+enum TeamRole {
+  LEAD
+  MEMBER
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  slug        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     TeamMember[]
+  services    Service[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String
+  role      TeamRole @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("team_members")
+}
+
+model Service {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  description    String?
+  repoUrl        String?
+  techStack      String[] @default([])
+  deployTarget   String?
+  teamId         String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  team           Team     @relation(fields: [teamId], references: [id])
+  dependencies   ServiceDependency[] @relation("dependentService")
+  dependedOnBy   ServiceDependency[] @relation("dependencyService")
+
+  @@map("services")
+}
+
+model ServiceDependency {
+  id              String @id @default(cuid())
+  serviceId       String
+  dependsOnId     String
+
+  service         Service @relation("dependentService", fields: [serviceId], references: [id], onDelete: Cascade)
+  dependsOn       Service @relation("dependencyService", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, dependsOnId])
+  @@map("service_dependencies")
 }
