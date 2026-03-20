@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: releasemanageos-postgres-test
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: releasemanageos
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: releasemanageos_test
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U releasemanageos -d releasemanageos_test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - releasemanageos-test-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: releasemanageos-redis-test
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_test_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - releasemanageos-test-network
+
+volumes:
+  postgres_test_data:
+  redis_test_data:
+
+networks:
+  releasemanageos-test-network:
+    driver: bridge
