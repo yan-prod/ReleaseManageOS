@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 
 const navItems = [
   { href: "/", label: "Dashboard" },
+  { href: "/releases", label: "Releases" },
   { href: "/teams", label: "Teams" },
   { href: "/services", label: "Services" },
 ]
