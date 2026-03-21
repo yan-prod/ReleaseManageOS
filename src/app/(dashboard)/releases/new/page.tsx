@@ -1,19 +1,20 @@
-import { listTeams } from "@/modules/teams/services/team-service"
-import { listServices } from "@/modules/teams/services/service-service"
+import { isDemoMode, MOCK_TEAMS, MOCK_SERVICES } from "@/lib/mock-data"
 import { ReleaseForm } from "@/modules/releases/components/release-form"
 
 export default async function NewReleasePage() {
-  const [teams, services] = await Promise.all([listTeams(), listServices()])
+  let teamOptions: { id: string; name: string }[]
+  let serviceOptions: { id: string; name: string }[]
 
-  const teamOptions = teams.map((t: { id: string; name: string }) => ({
-    id: t.id,
-    name: t.name,
-  }))
-
-  const serviceOptions = services.map((s: { id: string; name: string }) => ({
-    id: s.id,
-    name: s.name,
-  }))
+  if (isDemoMode()) {
+    teamOptions = MOCK_TEAMS.map((t) => ({ id: t.id, name: t.name }))
+    serviceOptions = MOCK_SERVICES.map((s) => ({ id: s.id, name: s.name }))
+  } else {
+    const { listTeams } = await import("@/modules/teams/services/team-service")
+    const { listServices } = await import("@/modules/teams/services/service-service")
+    const [teams, services] = await Promise.all([listTeams(), listServices()])
+    teamOptions = teams.map((t: { id: string; name: string }) => ({ id: t.id, name: t.name }))
+    serviceOptions = services.map((s: { id: string; name: string }) => ({ id: s.id, name: s.name }))
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
