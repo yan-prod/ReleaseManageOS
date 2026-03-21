@@ -62,6 +62,19 @@ npm run build        # Production build
 - Seed data: `npx prisma db seed`
 - Studio: `npx prisma studio`
 
+## Specialized Agent Prompts
+
+Elite-level agent definitions live in `docs/agents/`. When spinning up a specialized agent, feed it the relevant prompt file:
+
+| Agent | File | Role |
+|-------|------|------|
+| Team Lead | `docs/agents/team-lead.md` | Decision-making, coordination, delivery, ADRs |
+| Frontend | `docs/agents/frontend.md` | React 19, Next.js 15, a11y, Tailwind v4, performance |
+| Backend | `docs/agents/backend.md` | API design, Prisma, PostgreSQL, security, caching |
+| Architect | `docs/agents/architect.md` | System design, DDD, cloud patterns, trade-offs |
+| QA | `docs/agents/qa.md` | Test strategy, edge cases, Vitest, Playwright, security testing |
+| UX Designer | `docs/agents/ux-designer.md` | Design-first workflow, visual hierarchy, WCAG 2.2 |
+
 ## UX Agent & Design Workflow
 
 Every feature with UI must follow this process:
