@@ -155,19 +155,51 @@ rounded-lg px-3 py-2 text-sm font-medium transition-colors
 
 ## Iconography
 
-Use inline SVGs (20x20, `fill="currentColor"`, `className="h-5 w-5"`).
+Use inline SVGs with `fill="currentColor"` and **explicit `width`/`height` HTML attributes**.
 
-Sidebar navigation icons:
+### CRITICAL: Tailwind v4 SVG Sizing
+
+**DO NOT** use Tailwind utility classes (`h-5 w-5`, `h-4 w-4`) to size SVGs.
+Tailwind CSS v4 utility classes do not reliably constrain inline SVGs — icons will render at full container size, breaking the entire layout.
+
+**ALWAYS** use explicit HTML attributes:
+
+```tsx
+// CORRECT
+<svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="shrink-0 text-slate-400">
+
+// WRONG — will render at massive size in Tailwind v4
+<svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5 text-slate-400">
+```
+
+### Standard Icon Sizes
+
+| Context             | width/height | Example                     |
+|---------------------|-------------|------------------------------|
+| Sidebar nav icons   | `20` / `20` | Navigation menu items        |
+| Stat card icons     | `20` / `20` | Dashboard stat cards         |
+| Inline text icons   | `16` / `16` | Inside buttons, table cells  |
+| Small indicators    | `14` / `14` | Calendar, metadata labels    |
+| Large empty state   | `24` / `24` | Empty state illustrations    |
+| Logo mark           | `18` / `18` | Sidebar logo                 |
+
+### Icon Style
+
+- Source: Heroicons (solid, 20x20 viewBox)
+- Always add `className="shrink-0"` to prevent flex compression
+- Color via `text-{color}` Tailwind class on the SVG
+- Do NOT use emoji icons. Use simple SVG or text-based indicators.
+
+### Sidebar Navigation Icons
+
 - Dashboard: grid icon
-- Releases: rocket icon
+- Releases: rocket/pen icon
 - Teams: people icon
 - Services: cube icon
 - Approvals: check-circle icon
 - Environments: server icon
 - Settings: cog icon
 - Audit Log: document icon
-
-Do NOT use emoji icons. Use simple SVG or text-based indicators.
 
 ---
 
@@ -195,3 +227,118 @@ Get started by creating your first release.
 - Important metrics should be displayed as large numbers in stat cards
 - Use consistent formatting for dates: "Mar 21, 2026"
 - Show relative time where appropriate: "2 days ago"
+
+---
+
+## UX Agent Workflow
+
+The UX agent is responsible for design quality across the entire platform. Every UI feature goes through this process.
+
+### 1. Pre-Implementation: Design Phase
+
+Before any UI work begins:
+- Review the feature requirements with the Product agent
+- Create a design specification (layout, components, interactions)
+- Reference this design guide for consistency
+- Identify which existing components can be reused
+- Document the design in the PR description or a design doc
+
+### 2. Implementation: Handoff to Frontend
+
+- Frontend agent implements based on the design spec
+- UX agent is available for questions during implementation
+- Any deviations from the design must be discussed with UX agent
+
+### 3. Post-Implementation: Visual Verification
+
+After implementation, the UX agent **must capture and review screenshots** before the feature can be merged.
+
+#### Screenshot Capture
+
+Use the Playwright screenshot script:
+
+```bash
+# Capture all pages (uses BASE_URL env var, defaults to localhost:3000)
+BASE_URL=http://localhost:3000 npx tsx scripts/capture-screenshots.ts
+```
+
+Screenshots are saved to `screenshots/` (gitignored).
+
+To add new pages, edit `scripts/capture-screenshots.ts` and add entries to the `pages` array.
+
+#### Verification Checklist
+
+The UX agent reviews each screenshot against this checklist:
+
+**Layout**
+- [ ] Sidebar renders at correct width (w-64) with proper dark background
+- [ ] Icons are properly sized (not blown up, not missing)
+- [ ] Content area has correct background (slate-50) and padding
+- [ ] Cards have consistent border radius (rounded-xl) and shadow (shadow-sm)
+- [ ] No horizontal scrollbar on standard viewport (1440px)
+
+**Typography**
+- [ ] Page titles use `text-2xl font-semibold`
+- [ ] Body text is readable (text-sm, not too small, not too large)
+- [ ] Monospace used for versions and IDs
+- [ ] No text overflow or truncation issues
+
+**Colors**
+- [ ] Status badges use the correct color mapping (see Status Colors section)
+- [ ] Primary actions use indigo-600
+- [ ] Destructive actions use rose-600
+- [ ] No jarring color combinations
+
+**Components**
+- [ ] Buttons have consistent styling across pages
+- [ ] Form inputs have proper focus states
+- [ ] Tables use consistent header/row styling
+- [ ] Empty states are friendly and have CTAs
+
+**Responsiveness**
+- [ ] Page renders correctly at 1440px (primary target)
+- [ ] No broken layouts at 1280px
+- [ ] Cards stack properly on smaller viewports
+
+**Interactions**
+- [ ] Hover states are visible on interactive elements
+- [ ] Links are distinguishable from plain text
+- [ ] Loading states exist where data is fetched
+
+### 4. Known Pitfalls
+
+Issues the UX agent has encountered and must watch for:
+
+| Issue | Root Cause | Prevention |
+|-------|-----------|------------|
+| SVG icons render at massive size | Tailwind v4 `h-X w-X` classes don't constrain SVGs | Always use explicit `width`/`height` HTML attributes |
+| `.next` cache causes stale renders | OneDrive symlink issues | Run `rm -rf .next` before dev server restart |
+| Stale server on wrong port | Old process still running on port 3000 | Kill old process or use the new port |
+| Non-standard Tailwind classes | e.g. `h-4.5` doesn't exist in Tailwind v4 | Only use standard spacing scale or `w-[Xpx]` arbitrary values |
+
+---
+
+## Design Tokens Reference (Quick Copy)
+
+```tsx
+// Card
+"rounded-xl border border-slate-200 bg-white shadow-sm"
+
+// Button Primary
+"bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium shadow-sm transition-colors"
+
+// Input
+"rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+
+// Badge
+"rounded-full px-2.5 py-0.5 text-xs font-medium"
+
+// SVG Icon (20x20)
+'<svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="shrink-0">'
+
+// Table header
+"px-6 py-3 text-left text-xs font-medium uppercase tracking-wide text-slate-500"
+
+// Table cell
+"px-6 py-4 text-sm"
+```

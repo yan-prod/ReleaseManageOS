@@ -61,3 +61,35 @@ npm run build        # Production build
 - Run migrations: `npx prisma migrate dev`
 - Seed data: `npx prisma db seed`
 - Studio: `npx prisma studio`
+
+## UX Agent & Design Workflow
+
+Every feature with UI must follow this process:
+
+1. **Design first** — UX agent creates design spec BEFORE implementation
+2. **Product + UX collaborate** — Product and UX agents agree on design before Frontend starts
+3. **Frontend implements** — based on the design spec
+4. **UX verifies** — UX agent captures screenshots via Playwright and reviews against the design guide
+
+### Design Guide
+
+All agents must reference `docs/design-guide.md` for:
+- Color palette, typography, component patterns
+- SVG icon rules (MUST use explicit `width`/`height` — Tailwind v4 classes don't work on SVGs)
+- UX verification checklist
+- Known pitfalls
+
+### Screenshot Verification
+
+```bash
+# Capture screenshots of all pages
+BASE_URL=http://localhost:3000 npx tsx scripts/capture-screenshots.ts
+```
+
+Add new pages to `scripts/capture-screenshots.ts`. Screenshots saved to `screenshots/` (gitignored).
+
+### Tailwind v4 Gotchas
+
+- **SVG sizing**: NEVER use `h-5 w-5` on `<svg>` elements. Always use `width="20" height="20"` HTML attributes.
+- **Non-standard classes**: `h-4.5`, `w-4.5` etc. don't exist. Use `w-[18px]` arbitrary values instead.
+- **OneDrive**: Run `rm -rf .next` before restarting dev server to avoid symlink errors.
