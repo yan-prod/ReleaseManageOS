@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  RELEASE_MANAGER
+  ENGINEERING_LEAD
+  PRODUCT_MANAGER
+  DEVELOPER
+  VIEWER
+  AGENT
+}
+
+enum UserType {
+  HUMAN
+  AGENT
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  role          UserRole  @default(VIEWER)
+  type          UserType  @default(HUMAN)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts           Account[]
+  sessions           Session[]
+  apiKeys            ApiKey[]
+  agentRegistrations AgentRegistration[]
+  teamMemberships    TeamMember[]
+  releasesCreated    Release[] @relation("releasesCreated")
+  releasesUpdated    Release[] @relation("releasesUpdated")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  name        String
+  userId      String
+  scopes      String[]  @default([])
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("api_keys")
+}
+
+model AgentRegistration {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  type          String   // claude, codex, custom
+  userId        String   // The agent user account
+  webhookUrl    String?
+  webhookSecret String?
+  permissions   String[] @default([])
+  rateLimit     Int      @default(100) // requests per minute
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageStats AgentUsageStats[]
+
+  @@map("agent_registrations")
+}
+
+model AgentUsageStats {
+  id              String   @id @default(cuid())
+  agentId         String
+  date            DateTime @db.Date
+  requestCount    Int      @default(0)
+  successCount    Int      @default(0)
+  errorCount      Int      @default(0)
+  avgResponseTime Float?
+
+  agent AgentRegistration @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, date])
+  @@map("agent_usage_stats")
+}
+
+enum TeamRole {
+  LEAD
+  MEMBER
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  slug        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members      TeamMember[]
+  services     Service[]
+  releaseTeams ReleaseTeam[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String
+  role      TeamRole @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("team_members")
+}
+
+model Service {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  description    String?
+  repoUrl        String?
+  techStack      String[] @default([])
+  deployTarget   String?
+  teamId         String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  team            Team     @relation(fields: [teamId], references: [id])
+  dependencies    ServiceDependency[] @relation("dependentService")
+  dependedOnBy    ServiceDependency[] @relation("dependencyService")
+  releaseServices ReleaseService[]
+
+  @@map("services")
+}
+
+model ServiceDependency {
+  id              String @id @default(cuid())
+  serviceId       String
+  dependsOnId     String
+
+  service         Service @relation("dependentService", fields: [serviceId], references: [id], onDelete: Cascade)
+  dependsOn       Service @relation("dependencyService", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, dependsOnId])
+  @@map("service_dependencies")
+}
+
+enum ReleaseStatus {
+  DRAFT
+  PLANNING
+  IN_DEVELOPMENT
+  CODE_FREEZE
+  TESTING
+  STAGING
+  READY
+  DEPLOYING
+  DEPLOYED
+  ROLLED_BACK
+  CANCELLED
+}
+
+enum ReleaseType {
+  MAJOR
+  MINOR
+  PATCH
+  HOTFIX
+}
+
+model Release {
+  id            String        @id @default(cuid())
+  name          String
+  version       String
+  description   String?       @db.Text
+  type          ReleaseType
+  status        ReleaseStatus @default(DRAFT)
+  targetDate    DateTime?
+  actualDate    DateTime?
+  createdById   String
+  updatedById   String?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  createdBy     User          @relation("releasesCreated", fields: [createdById], references: [id])
+  updatedBy     User?         @relation("releasesUpdated", fields: [updatedById], references: [id])
+
+  releaseTeams    ReleaseTeam[]
+  releaseServices ReleaseService[]
+  releaseItems    ReleaseItem[]
+
+  @@map("releases")
+}
+
+model ReleaseTeam {
+  id        String @id @default(cuid())
+  releaseId String
+  teamId    String
+
+  release Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  team    Team    @relation(fields: [teamId], references: [id])
+
+  @@unique([releaseId, teamId])
+  @@map("release_teams")
+}
+
+model ReleaseService {
+  id        String @id @default(cuid())
+  releaseId String
+  serviceId String
+
+  release Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@unique([releaseId, serviceId])
+  @@map("release_services")
+}
+
+model ReleaseItem {
+  id          String            @id @default(cuid())
+  releaseId   String
+  source      ReleaseItemSource
+  externalId  String
+  title       String?
+  status      String?
+  url         String?
+  createdAt   DateTime          @default(now())
+
+  release Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+
+  @@unique([releaseId, source, externalId])
+  @@map("release_items")
+}
+
+enum ReleaseItemSource {
+  GITHUB_PR
+  GITHUB_COMMIT
+  MONDAY_ITEM
+  MANUAL
+}

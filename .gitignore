@@ -34,6 +34,13 @@ yarn-error.log*
 *.swp
 *.swo
 *~
+.obsidian/
+
+# Claude Code
+.claude/
+
+# Screenshots (dev only)
+screenshots/
 
 # OS
 .DS_Store
